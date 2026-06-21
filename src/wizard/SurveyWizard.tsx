@@ -8,10 +8,22 @@ import { Step2MicroAvailability } from "./steps/Step2MicroAvailability";
 import { Step3MeetingTarget } from "./steps/Step3MeetingTarget";
 import { Step4RetroSummary } from "./steps/Step4RetroSummary";
 import { Step5IdentityLockIn } from "./steps/Step5IdentityLockIn";
+import { StepKey, WizardState } from "./types";
 
 function WizardSteps() {
   const { state } = useWizard();
   const showRetroShell = state.step >= 4;
+
+  const contentStepLabels: Record<StepKey, string> = {
+    workCapacity: "Macro",
+    weeklyAvailability: "Micro",
+    meetingPreference: "Meeting",
+  };
+  const progressSteps = [
+    ...state.enabledSteps.map((k) => contentStepLabels[k]),
+    "Summary",
+    "Identity",
+  ];
 
   const stepContent = (() => {
     switch (state.step) {
@@ -32,7 +44,9 @@ function WizardSteps() {
 
   return (
     <div className="flex min-h-screen flex-col items-center gap-6 bg-zinc-950 py-10">
-      {!showRetroShell && <ProgressIndicator step={state.step} />}
+      {!showRetroShell && (
+        <ProgressIndicator step={state.step} stepLabels={progressSteps} enabledSteps={state.enabledSteps} />
+      )}
       {showRetroShell ? (
         <RetroTerminalShell>{stepContent}</RetroTerminalShell>
       ) : (
@@ -44,9 +58,9 @@ function WizardSteps() {
   );
 }
 
-export function SurveyWizard() {
+export function SurveyWizard({ initialOverrides }: { initialOverrides?: Partial<WizardState> } = {}) {
   return (
-    <WizardProvider>
+    <WizardProvider initialOverrides={initialOverrides}>
       <WizardSteps />
     </WizardProvider>
   );

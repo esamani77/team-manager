@@ -1,7 +1,17 @@
 "use client";
 
 import { createContext, useContext, useReducer, ReactNode } from "react";
-import { DayOfWeek, TimeBlock, WizardState } from "./types";
+import { DayOfWeek, StepKey, TimeBlock, WizardState } from "./types";
+
+function buildStepSequence(enabledSteps: StepKey[]): number[] {
+  const map: Record<StepKey, number> = {
+    workCapacity: 1,
+    weeklyAvailability: 2,
+    meetingPreference: 3,
+  };
+  const content = enabledSteps.map((k) => map[k]).sort((a, b) => a - b);
+  return [...content, 4, 5];
+}
 
 const DEFAULT_START = "09:00";
 
@@ -23,6 +33,8 @@ const initialState: WizardState = {
   submitting: false,
   submitError: null,
   submitted: false,
+  surveyId: null,
+  enabledSteps: ["workCapacity", "weeklyAvailability", "meetingPreference"],
 };
 
 type Action =
@@ -38,7 +50,8 @@ type Action =
   | { type: "PREV_STEP" }
   | { type: "SUBMIT_START" }
   | { type: "SUBMIT_SUCCESS" }
-  | { type: "SUBMIT_ERROR"; error: string };
+  | { type: "SUBMIT_ERROR"; error: string }
+  | { type: "INIT_SURVEY"; surveyId: string; enabledSteps: StepKey[] };
 
 function reducer(state: WizardState, action: Action): WizardState {
   switch (action.type) {
@@ -89,10 +102,20 @@ function reducer(state: WizardState, action: Action): WizardState {
       return { ...state, step: action.step };
     }
     case "NEXT_STEP": {
-      return { ...state, step: Math.min(6, state.step + 1) };
+      const seq = buildStepSequence(state.enabledSteps);
+      const idx = seq.indexOf(state.step);
+      const next = idx >= 0 && idx < seq.length - 1 ? seq[idx + 1] : state.step;
+      return { ...state, step: next };
     }
     case "PREV_STEP": {
-      return { ...state, step: Math.max(1, state.step - 1) };
+      const seq = buildStepSequence(state.enabledSteps);
+      const idx = seq.indexOf(state.step);
+      const prev = idx > 0 ? seq[idx - 1] : state.step;
+      return { ...state, step: prev };
+    }
+    case "INIT_SURVEY": {
+      const seq = buildStepSequence(action.enabledSteps);
+      return { ...state, surveyId: action.surveyId, enabledSteps: action.enabledSteps, step: seq[0] };
     }
     case "SUBMIT_START": {
       return { ...state, submitting: true, submitError: null };
@@ -115,8 +138,15 @@ interface WizardContextValue {
 
 const WizardContext = createContext<WizardContextValue | null>(null);
 
-export function WizardProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, initialState);
+export function WizardProvider({
+  children,
+  initialOverrides,
+}: {
+  children: ReactNode;
+  initialOverrides?: Partial<WizardState>;
+}) {
+  const merged = initialOverrides ? { ...initialState, ...initialOverrides } : initialState;
+  const [state, dispatch] = useReducer(reducer, merged);
   return <WizardContext.Provider value={{ state, dispatch }}>{children}</WizardContext.Provider>;
 }
 

@@ -23,20 +23,23 @@ export function Step5IdentityLockIn() {
     dispatch({ type: "SET_IDENTITY", name, email });
     dispatch({ type: "SUBMIT_START" });
 
-    const availabilities = state.activeDays.flatMap((day) =>
-      (state.availability[day] ?? []).map((block) => ({
-        day_of_week: day,
-        start_time: block.start,
-        end_time: block.end,
-      }))
-    );
+    const availabilities = state.enabledSteps.includes("weeklyAvailability")
+      ? state.activeDays.flatMap((day) =>
+          (state.availability[day] ?? []).map((block) => ({
+            day_of_week: day,
+            start_time: block.start,
+            end_time: block.end,
+          }))
+        )
+      : [];
 
     const { error } = await supabase.rpc("submit_availability", {
       p_name: name,
       p_email: email,
+      p_survey_id: state.surveyId,
       p_availabilities: availabilities,
-      p_preferred_day: state.meetingDay,
-      p_preferred_start: state.meetingTime,
+      p_preferred_day: state.enabledSteps.includes("meetingPreference") ? state.meetingDay : null,
+      p_preferred_start: state.enabledSteps.includes("meetingPreference") ? state.meetingTime : null,
     });
 
     if (error) {

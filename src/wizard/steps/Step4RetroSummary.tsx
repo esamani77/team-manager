@@ -22,10 +22,18 @@ export function Step4RetroSummary() {
 
   const lines = [
     "> COMPILING CONFIGURATION...",
-    `> ACTIVE DAYS......... ${state.activeDays.length} (${state.activeDays.join(", ")})`,
-    `> TOTAL WEEKLY HOURS... ${totalHours}`,
-    `> SETUP MODE.......... ${state.targetDays} days x ${state.targetHoursPerDay}h target`,
-    `> SYNC PREFERENCE..... ${state.meetingDay} @ ${state.meetingTime}`,
+    ...(state.enabledSteps.includes("workCapacity")
+      ? [`> SETUP MODE.......... ${state.targetDays} days x ${state.targetHoursPerDay}h target`]
+      : []),
+    ...(state.enabledSteps.includes("weeklyAvailability")
+      ? [
+          `> ACTIVE DAYS......... ${state.activeDays.length} (${state.activeDays.join(", ")})`,
+          `> TOTAL WEEKLY HOURS... ${totalHours}`,
+        ]
+      : []),
+    ...(state.enabledSteps.includes("meetingPreference")
+      ? [`> SYNC PREFERENCE..... ${state.meetingDay} @ ${state.meetingTime}`]
+      : []),
     "> CONFIGURATION LOCKED.",
   ];
 

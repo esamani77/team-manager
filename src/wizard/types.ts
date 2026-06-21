@@ -1,3 +1,5 @@
+export type StepKey = "workCapacity" | "weeklyAvailability" | "meetingPreference";
+
 export const DAYS_OF_WEEK = [
   "Monday",
   "Tuesday",
@@ -30,4 +32,6 @@ export interface WizardState {
   submitting: boolean;
   submitError: string | null;
   submitted: boolean;
+  surveyId: string | null;
+  enabledSteps: StepKey[];
 }
